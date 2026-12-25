@@ -1,0 +1,1 @@
+IMPORTANT: Put the complete playable Metro Surfer 3D HTML file here named index.html before building the APK. The Android WebView app loads file:///android_asset/index.html. Keep any local game assets in this folder and update paths in the HTML to relative paths.
