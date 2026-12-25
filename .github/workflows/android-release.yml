@@ -28,6 +28,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -35,12 +37,17 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: gradle assembleRelease
+      - name: Sign APK for direct installation
+        run: |
+          keytool -genkeypair -v -keystore metro-surfer-release.jks -alias metro-surfer -keyalg RSA -keysize 2048 -validity 10000 -storepass temporary123 -keypass temporary123 -dname "CN=Metro Surfer 3D, OU=Game, O=Numoma, L=Bangladesh, C=BD"
+          apksigner sign --ks metro-surfer-release.jks --ks-key-alias metro-surfer --ks-pass pass:temporary123 --key-pass pass:temporary123 --out Metro-Surfer-3D.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          apksigner verify Metro-Surfer-3D.apk
       - name: Create GitHub release and attach APK
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v$VERSION" android/app/build/outputs/apk/release/app-release-unsigned.apk \
+          gh release create "v$VERSION" Metro-Surfer-3D.apk \
             --repo "${{ github.repository }}" \
             --title "Metro Surfer 3D Android v$VERSION" \
-            --notes "Android WebView APK build. Install at your own discretion; this APK is unsigned for store distribution."
+            --notes "Android WebView APK. Signed for direct installation. This is a test build, not a Play Store release."
