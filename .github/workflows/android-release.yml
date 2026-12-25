@@ -1,0 +1,46 @@
+name: Build Metro Surfer 3D Android APK and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (for example 1.0.0)
+        required: true
+        default: 1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify game HTML exists
+        run: |
+          test -s android/app/src/main/assets/index.html || {
+            echo "Missing game HTML: add the playable game as android/app/src/main/assets/index.html first."
+            exit 1
+          }
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build release APK
+        working-directory: android
+        run: gradle assembleRelease
+      - name: Create GitHub release and attach APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$VERSION" android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            --repo "${{ github.repository }}" \
+            --title "Metro Surfer 3D Android v$VERSION" \
+            --notes "Android WebView APK build. Install at your own discretion; this APK is unsigned for store distribution."
